@@ -3,7 +3,6 @@ const {createServer} = require('http');
 const {Server} = require('socket.io');
 
 const PORT = process.env.PORT || 3000;
-const hostname = 'localhost'
 
 const app = express();
 const server = createServer(app);
@@ -68,6 +67,6 @@ io.on('connection',(socket)=>{
 
 
 
-server.listen(PORT,hostname,()=>{
-    console.log(`Your server running at http://${hostname}:${PORT}`)
+server.listen(PORT,'0.0.0.0',()=>{
+    console.log(`Your server running at http://0.0.0.0:${PORT}`)
 })
