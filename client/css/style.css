@@ -830,8 +830,16 @@ svg {
 }
 
 .namer__flag-ico {
-  font-size: 20px;
+  display: grid;
+  place-items: center;
   line-height: 1;
+}
+
+/* в чипе флаг фиксированного размера, не зависит от font-size */
+.namer__flag-ico .flag {
+  width: 22px;
+  height: 15px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
 
 .namer__error {
@@ -868,11 +876,18 @@ svg {
    Рядом с именем: .me__name, .user__name, .msg__author
    ========================================================= */
 
+/* Флаг — inline SVG из JS (см. FLAG_SVG в index.html).
+   stroke:none гасит глобальное svg{stroke:currentColor}, иначе все полосы
+   получают обводку; stroke у Union Jack и чакры задаётся атрибутом и потому
+   переживает это правило. */
 .flag {
-  font-size: 1.05em;
-  line-height: 1;
-  font-style: normal;
-  white-space: nowrap;
+  width: 1.45em;
+  height: auto;
+  border-radius: 2.5px;
+  vertical-align: -0.22em;
+  flex-shrink: 0;
+  stroke: none;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
 
 /* =========================================================

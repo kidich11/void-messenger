@@ -195,19 +195,40 @@
 
     let user_flag = null;
 
-    // эмодзи флага из двухбуквенного кода страны: RU -> 🇷🇺
-    function flagEmoji(code){
-      if (!code) return '';
+    // ============ Флаги стран (BUG-FIX-002) ============
+    // Windows не рисует эмодзи-флаги: пара regional indicator (RU) показывается
+    // буквами «RU». Поэтому флаг — inline SVG 20x14, без внешних картинок.
 
-      const letters = code.toUpperCase().replace(/[^A-Z]/g, '').split('');
-      if (letters.length !== 2) return '';
+    const FLAG_SVG = {
+      RU: '<rect width="20" height="14" fill="#fff"/><rect y="4.67" width="20" height="4.67" fill="#0039a6"/><rect y="9.33" width="20" height="4.67" fill="#d52b1e"/>',
+      BY: '<rect width="20" height="14" fill="#c8313e"/><rect y="9.33" width="20" height="4.67" fill="#4aa657"/><rect width="3" height="14" fill="#fff"/><path d="M1.5 1.2 2.6 2.6 1.5 4 0.4 2.6Z M1.5 5.5 2.6 6.9 1.5 8.3 0.4 6.9Z M1.5 9.8 2.6 11.2 1.5 12.6 0.4 11.2Z" fill="#c8313e"/>',
+      UA: '<rect width="20" height="7" fill="#0057b7"/><rect y="7" width="20" height="7" fill="#ffd700"/>',
+      KZ: '<rect width="20" height="14" fill="#00afca"/><circle cx="10" cy="7" r="2.4" fill="#fec50c"/>',
+      GE: '<rect width="20" height="14" fill="#fff"/><rect x="8.3" width="3.4" height="14" fill="#ff0000"/><rect y="5.3" width="20" height="3.4" fill="#ff0000"/>',
+      AM: '<rect width="20" height="4.67" fill="#d90012"/><rect y="4.67" width="20" height="4.67" fill="#0033a0"/><rect y="9.33" width="20" height="4.67" fill="#f2a800"/>',
+      AZ: '<rect width="20" height="14" fill="#00b5e2"/><rect y="4.67" width="20" height="4.67" fill="#e4002b"/><rect y="9.33" width="20" height="4.67" fill="#009c60"/><circle cx="9.6" cy="7" r="2.3" fill="#fff"/><circle cx="10.5" cy="7" r="1.9" fill="#e4002b"/><circle cx="12.2" cy="7" r="0.85" fill="#fff"/>',
+      TR: '<rect width="20" height="14" fill="#e30a17"/><circle cx="8.6" cy="7" r="3.1" fill="#fff"/><circle cx="9.7" cy="7" r="2.5" fill="#e30a17"/><circle cx="12" cy="7" r="1.05" fill="#fff"/>',
+      US: '<rect width="20" height="14" fill="#fff"/><rect y="0" width="20" height="1.08" fill="#b22234"/><rect y="2.15" width="20" height="1.08" fill="#b22234"/><rect y="4.31" width="20" height="1.08" fill="#b22234"/><rect y="6.46" width="20" height="1.08" fill="#b22234"/><rect y="8.62" width="20" height="1.08" fill="#b22234"/><rect y="10.77" width="20" height="1.08" fill="#b22234"/><rect y="12.92" width="20" height="1.08" fill="#b22234"/><rect width="8.6" height="7.5" fill="#3c3b6e"/><circle cx="1.7" cy="1.6" r="0.4" fill="#fff"/><circle cx="4.3" cy="1.6" r="0.4" fill="#fff"/><circle cx="6.9" cy="1.6" r="0.4" fill="#fff"/><circle cx="3" cy="3.7" r="0.4" fill="#fff"/><circle cx="5.6" cy="3.7" r="0.4" fill="#fff"/>',
+      GB: '<rect width="20" height="14" fill="#012169"/><path d="M0 0l20 14M20 0 0 14" stroke="#fff" stroke-width="3"/><path d="M0 0l20 14M20 0 0 14" stroke="#c8102e" stroke-width="1.5"/><path d="M10 0v14M0 7h20" stroke="#fff" stroke-width="5"/><path d="M10 0v14M0 7h20" stroke="#c8102e" stroke-width="2.8"/>',
+      DE: '<rect width="20" height="4.67" fill="#000"/><rect y="4.67" width="20" height="4.67" fill="#dd0000"/><rect y="9.33" width="20" height="4.67" fill="#ffce00"/>',
+      FR: '<rect width="6.67" height="14" fill="#002395"/><rect x="6.67" width="6.67" height="14" fill="#fff"/><rect x="13.33" width="6.67" height="14" fill="#ed2939"/>',
+      PL: '<rect width="20" height="7" fill="#fff"/><rect y="7" width="20" height="7" fill="#dc143c"/>',
+      ES: '<rect width="20" height="14" fill="#aa151b"/><rect y="3.5" width="20" height="7" fill="#f1bf00"/>',
+      IT: '<rect width="6.67" height="14" fill="#009246"/><rect x="6.67" width="6.67" height="14" fill="#fff"/><rect x="13.33" width="6.67" height="14" fill="#ce2b37"/>',
+      IN: '<rect width="20" height="4.67" fill="#ff9933"/><rect y="4.67" width="20" height="4.67" fill="#fff"/><rect y="9.33" width="20" height="4.67" fill="#138808"/><circle cx="10" cy="7" r="1.6" fill="none" stroke="#000080" stroke-width="0.45"/>'
+    };
 
-      return String.fromCodePoint(...letters.map(ch => 127397 + ch.charCodeAt(0)));
+    // флаг как inline SVG по коду страны; неизвестный код — пустая строка
+    function flagSvg(code){
+      const body = FLAG_SVG[String(code || '').toUpperCase()];
+      if (!body) return '';
+
+      return `<svg class="flag" viewBox="0 0 20 14" aria-hidden="true">${body}</svg>`;
     }
 
-    // сразу рисуем эмодзи внутри чипов
+    // сразу рисуем флаги внутри чипов
     flagButtons.forEach(btn => {
-      btn.querySelector('.namer__flag-ico').textContent = flagEmoji(btn.dataset.code);
+      btn.querySelector('.namer__flag-ico').innerHTML = flagSvg(btn.dataset.code);
     });
 
     flagButtons.forEach(btn => {
@@ -264,7 +285,7 @@
 
 
     function render(){
-      nameEl.innerHTML = `<span class="flag">${flagEmoji(user_flag)}</span> ${user_name}`;
+      nameEl.innerHTML = `${flagSvg(user_flag)} ${user_name}`;
     }
 
     const createMessage = (user,msg,flag) => {
@@ -281,7 +302,7 @@
                 <div class="orb orb--sm" style="--c1:#ff8a3d; --c2:#ff3d77; --c3:#ffd23d; --speed:9s;"></div>
                 <div class="msg__body">
                   <header class="msg__meta">
-                    <span class="msg__author"><span class="flag">${flagEmoji(flag)}</span> ${user}</span>
+                    <span class="msg__author">${flagSvg(flag)} ${user}</span>
                     <time class="msg__time">${time}</time>
                   </header>
                   <div class="msg__bubble">${msg}</div>
@@ -320,7 +341,7 @@
           usersList.innerHTML += ` 
               <li class="user user--me" data-id="me">
                 <div class="orb" style="--c1:#7c5cff; --c2:#00d4ff; --c3:#ff4fd8; --speed:7s;"></div>
-                <span class="user__name"><span class="flag">${flagEmoji(item.user_flag)}</span> ${item.user} <em></em></span>
+                <span class="user__name">${flagSvg(item.user_flag)} ${item.user} <em></em></span>
               </li>
                `;
         })
