@@ -1,0 +1,170 @@
+body.brand .board {
+  align-items: center;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  text-decoration: none;
+  color: var(--brand-text);
+}
+
+.rings {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-copy {
+  min-width: 320px;
+  padding: 18px 22px 20px;
+  border: 1px solid var(--brand-line);
+  border-radius: 18px;
+  background: var(--island);
+}
+
+.brand-name {
+  display: block;
+  font-size: 42px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.brand-tag {
+  display: block;
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.brand-alt {
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.brand-alt:hover {
+  color: var(--brand-text);
+}
+
+.members {
+  display: flex;
+  gap: 14px;
+  overflow: auto;
+  padding: 0 16px 12px;
+}
+
+.members::-webkit-scrollbar {
+  height: 0;
+}
+
+.member {
+  width: 58px;
+  flex: none;
+  text-align: center;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.member .avatar {
+  margin: 0 auto 4px;
+}
+
+.role {
+  display: block;
+  color: var(--text);
+  font-size: 10px;
+}
+
+.hero {
+  padding: 12px 16px 8px;
+}
+
+.hero h2 {
+  margin: 0;
+  font-size: 28px;
+  letter-spacing: -0.03em;
+}
+
+.hero p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.shop-block {
+  padding: 0 14px 12px;
+}
+
+.recorder {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 6px;
+}
+
+.rec-x,
+.rec-send {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  flex: none;
+}
+
+.rec-x {
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: 22px;
+}
+
+.rec-send {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.rec-mid {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.rec-mid .wave {
+  height: 32px;
+}
+
+.rec-mid .wave span {
+  width: 3px;
+}
+
+.rec-mid p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.desk {
+  display: grid;
+  grid-template-columns: 1.9fr 0.8fr;
+  min-height: 0;
+  flex: 1;
+}
+
+.desk-chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.desk-chat .screen-body {
+  flex: 1;
+}

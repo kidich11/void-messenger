@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VOID — глобальный чат</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+
+  <div class="app">
+
+    <!-- ============ БОКОВАЯ ПАНЕЛЬ: подключённые ============ -->
+    <aside class="sidebar" id="sidebar">
+
+      <header class="brand">
+        <span class="brand__ring"></span>
+        <span class="brand__name">VOID</span>
+        <span class="brand__tag">global</span>
+      </header>
+
+      <!-- Мой профиль -->
+      <section class="me" id="me">
+        <!-- Цвета сферы задаются переменными --c1 --c2 --c3 и скоростью --speed -->
+        <div class="orb orb--lg" id="my-avatar" style="--c1:#7c5cff; --c2:#00d4ff; --c3:#ff4fd8; --speed:7s;"></div>
+        <div class="me__info">
+          <span class="me__label">Вы вошли как</span>
+          <span class="me__name" id="my-name">Serkhan</span>
+        </div>
+        <button class="icon-btn" id="rename-btn" title="Изменить имя" aria-label="Изменить имя">
+          <svg viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>
+        </button>
+      </section>
+
+      <!-- Список онлайн -->
+      <section class="online">
+        <div class="online__head">
+          <span class="online__title">В сети</span>
+          <span class="online__count" id="online-count">1</span>
+        </div>
+
+        <ul class="users" id="users-list">
+          <!-- Шаблон пользователя:
+               <li class="user" data-id="...">
+                 <div class="orb" style="--c1:..; --c2:..; --c3:..; --speed:..s;"></div>
+                 <span class="user__name">Имя</span>
+               </li>
+          -->
+        </ul>
+      </section>
+    </aside>
+
+    <!-- ============ ЧАТ ============ -->
+    <main class="chat">
+
+      <header class="chat__head">
+        <div>
+          <h1 class="chat__title">Глобальный чат</h1>
+          <p class="chat__sub"><span class="dot"></span> <span id="online-count-head">0</span> в сети</p>
+        </div>
+      </header>
+
+      <!-- Лента сообщений -->
+      <section class="feed" id="feed">
+
+        <div class="feed__divider"><span>Сегодня</span></div>
+
+        <!-- Шаблон чужого сообщения -->
+        <ul id="messages"></ul>
+
+      
+
+        <!-- Шаблон своего сообщения (.msg--own) с действиями -->
+     
+
+        <!-- Сообщение-ответ -->
+       
+
+        <!-- Индикатор «печатает»: скрыт, пока никто не печатает; текст формирует JS -->
+        <div class="typing" id="typing" hidden>
+          <span class="typing__dots"><i></i><i></i><i></i></span>
+          <span id="typing-text"></span>
+        </div>
+      </section>
+
+      <!-- ============ ПАНЕЛЬ НАПИСАНИЯ ============ -->
+      <footer class="composer" id="composer">
+
+        <div class="composer__box">
+          <!-- Инструменты форматирования -->
+          <div class="toolbar" role="toolbar" aria-label="Форматирование">
+            <button class="tool" data-format="bold" title="Жирный" aria-label="Жирный"><b>B</b></button>
+            <button class="tool" data-format="italic" title="Курсив" aria-label="Курсив"><i>I</i></button>
+            <button class="tool" data-format="underline" title="Подчёркнутый" aria-label="Подчёркнутый"><u>U</u></button>
+            <button class="tool" data-format="strike" title="Зачёркнутый" aria-label="Зачёркнутый"><s>S</s></button>
+            <span class="toolbar__sep"></span>
+            <button class="tool" data-format="code" title="Код" aria-label="Код">
+              <svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>
+            </button>
+            <button class="tool" data-format="link" title="Ссылка" aria-label="Ссылка">
+              <svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+            </button>
+            <button class="tool" data-format="list" title="Список" aria-label="Список">
+              <svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>
+            </button>
+            <span class="toolbar__sep"></span>
+            <button class="tool" data-format="emoji" title="Эмодзи" aria-label="Эмодзи">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/></svg>
+            </button>
+            <button class="tool" data-format="clear" title="Очистить форматирование" aria-label="Очистить форматирование">
+              <svg viewBox="0 0 24 24"><path d="M6 5h12M12 5l-3 14"/><path d="m15 15 5 5m0-5-5 5"/></svg>
+            </button>
+          </div>
+
+          <div class="composer__row">
+            <!-- contenteditable — чтобы форматирование было видно прямо в поле -->
+            <input class="composer__input"
+                 id="message-input"
+                 contenteditable="true"
+                 role="textbox"
+                 aria-multiline="true"
+                 data-placeholder="Напишите сообщение…"></input>
+
+            <button class="send" id="send-btn" title="Отправить" aria-label="Отправить">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <p class="composer__hint">Enter — отправить · Shift + Enter — новая строка · Esc — отменить</p>
+      </footer>
+    </main>
+
+  </div>
+
+
+  <script>
+
+    const socket = io(); 
+    
+    let nameEl = document.querySelector('#my-name');
+    let onlineCount = document.querySelector('#online-count')
+    let onlineCounLead = document.querySelector('#online-count-head')
+    let usersList = document.querySelector('#users-list')
+    let messagesEl = document.querySelector('#messages')
+    let sendBtn = document.querySelector('.send')
+    let msgInp = document.querySelector('#message-input')
+     
+    
+    let user_name;
+
+    function init(){
+      user_name = prompt('Your name please...');
+      
+      socket.emit('new user',{user_name}) // отправляем запрос на сервер как только мы подключились
+
+
+      render();
+    }
+
+
+    function render(){
+      nameEl.innerHTML = user_name;
+    }
+
+    const createMessage = (user,msg) => {
+      
+      const time = new Date().toLocaleTimeString("ru-RU", {
+          timeZone: "Europe/Moscow",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false
+        });
+
+      let tmp = `
+               <article class="msg" data-id="m1">
+                <div class="orb orb--sm" style="--c1:#ff8a3d; --c2:#ff3d77; --c3:#ffd23d; --speed:9s;"></div>
+                <div class="msg__body">
+                  <header class="msg__meta">
+                    <span class="msg__author">${user}</span>
+                    <time class="msg__time">${time}</time>
+                  </header>
+                  <div class="msg__bubble">${msg}</div>
+                </div>
+              </article>
+       `
+
+       return tmp;
+    }
+
+    const sendMessage = (user,msg) => {
+
+      let ready_msg = createMessage(user,msg);
+
+      let normalized_data = { 
+        user_username:user,
+        user_msg:ready_msg
+      }
+      
+
+      socket.emit('chat message',JSON.stringify(normalized_data))
+    }
+     
+
+    socket.on('chat message',(data)=>{
+        const {user_username,user_msg} = JSON.parse(data);
+
+        messagesEl.innerHTML += user_msg;
+    })
+
+    socket.on('users:update',(data)=>{
+        // пересобираем список целиком, иначе строки дублируются при каждом обновлении
+        usersList.innerHTML = '';
+
+        data.forEach(item => {
+          usersList.innerHTML += ` 
+              <li class="user user--me" data-id="me">
+                <div class="orb" style="--c1:#7c5cff; --c2:#00d4ff; --c3:#ff4fd8; --speed:7s;"></div>
+                <span class="user__name">${item.user} <em></em></span>
+              </li>
+               `;
+        })
+
+        // оба счётчика «в сети» берём из реального списка
+        onlineCount.textContent = data.length;
+        onlineCounLead.textContent = data.length;
+      })
+
+    // ============ Индикатор «печатает» ============
+
+    const typingEl = document.querySelector('#typing');
+    const typingText = document.querySelector('#typing-text');
+
+    const TYPING_TIMEOUT = 3000;   // авто-таймаут на случай, если стоп-сигнал не дошёл
+    const TYPING_THROTTLE = 1500;  // как часто максимум отправляем «печатает»
+    const TYPING_IDLE = 2000;      // через сколько простоя считаем, что перестали печатать
+
+    const typingUsers = new Map(); // имя -> id таймера авто-таймаута
+
+    function renderTyping(){
+      const names = Array.from(typingUsers.keys());
+
+      if (names.length === 0){
+        typingEl.hidden = true;
+        typingText.textContent = '';
+        return;
+      }
+
+      typingEl.hidden = false;
+      typingText.textContent = names.map(n => n + ': ПЕЧАТАЕТ...').join(' · ');
+    }
+
+    function markTyping(name){
+      if (typingUsers.has(name)) clearTimeout(typingUsers.get(name));
+
+      typingUsers.set(name, setTimeout(() => {
+        typingUsers.delete(name);
+        renderTyping();
+      }, TYPING_TIMEOUT));
+
+      renderTyping();
+    }
+
+    function clearTyping(name){
+      if (!typingUsers.has(name)) return;
+
+      clearTimeout(typingUsers.get(name));
+      typingUsers.delete(name);
+      renderTyping();
+    }
+
+    socket.on('typing', (data) => markTyping(data.user_name));
+    socket.on('typing-stop', (data) => clearTyping(data.user_name));
+
+    // --- отправка своего статуса печати ---
+    let lastTypingSent = 0;
+    let typingStopTimer = null;
+
+    function sendTyping(){
+      const now = Date.now();
+
+      if (now - lastTypingSent > TYPING_THROTTLE){ // троттлинг
+        lastTypingSent = now;
+        socket.emit('typing');
+      }
+
+      clearTimeout(typingStopTimer);
+      typingStopTimer = setTimeout(() => {
+        lastTypingSent = 0;
+        socket.emit('typing-stop');
+      }, TYPING_IDLE);
+    }
+
+    function stopTyping(){
+      clearTimeout(typingStopTimer);
+      lastTypingSent = 0;
+      socket.emit('typing-stop');
+    }
+
+    msgInp.addEventListener('input', sendTyping);
+
+    init()
+
+
+    sendBtn.addEventListener('click', ()=> {
+      stopTyping();
+      sendMessage(user_name,msgInp.value)
+    })
+  </script>
+</body>
+</html>

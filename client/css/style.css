@@ -1,0 +1,808 @@
+/* =========================================================
+   VOID — глобальный чат
+   ========================================================= */
+
+:root {
+  --bg: #08080a;
+  --panel: #0f0f12;
+  --surface: #16161b;
+  --surface-2: #1d1d24;
+  --line: #24242c;
+  --text: #f2f2f5;
+  --muted: #8b8b97;
+  --faint: #55555f;
+  --accent: #7c5cff;
+  --accent-soft: rgba(124, 92, 255, 0.16);
+  --own: #1f1a38;
+  --online: #3dd68c;
+  --danger: #ff5470;
+
+  --radius: 18px;
+  --radius-sm: 10px;
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+/* ---------- Скроллбар ---------- */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* =========================================================
+   Каркас
+   ========================================================= */
+
+.app {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* =========================================================
+   АВАТАР-СФЕРА
+   Цвета: --c1 --c2 --c3, скорость: --speed
+   JS задаёт их через element.style.setProperty(...)
+   ========================================================= */
+
+.orb {
+  --size: 36px;
+  --c1: #7c5cff;
+  --c2: #00d4ff;
+  --c3: #ff4fd8;
+  --speed: 8s;
+
+  position: relative;
+  flex-shrink: 0;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--c1);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 4px 18px -4px var(--c1);
+  /* фикс обрезки в Safari */
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+}
+
+/* переливающийся градиент */
+.orb::before {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 30% 30%, var(--c3), transparent 45%),
+    conic-gradient(from 0deg, var(--c1), var(--c2), var(--c3), var(--c2), var(--c1));
+  filter: blur(calc(var(--size) / 7)) saturate(1.3);
+  animation: orb-flow var(--speed) linear infinite;
+}
+
+/* объём: блик сверху + тень снизу */
+.orb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.25) 14%, transparent 34%),
+    radial-gradient(circle at 50% 50%, transparent 48%, rgba(0, 0, 0, 0.5) 100%);
+  box-shadow: inset -3px -5px 10px rgba(0, 0, 0, 0.35);
+}
+
+@keyframes orb-flow {
+  0%   { transform: rotate(0deg)   scale(1); }
+  50%  { transform: rotate(180deg) scale(1.15); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+.orb--sm { --size: 34px; }
+.orb--lg { --size: 48px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .orb::before { animation: none; }
+}
+
+/* =========================================================
+   Кнопки-иконки
+   ========================================================= */
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  transition: background 0.15s, color 0.15s;
+}
+
+.icon-btn:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.icon-btn--sm {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.icon-btn--sm svg {
+  width: 15px;
+  height: 15px;
+}
+
+.icon-btn--danger:hover {
+  color: var(--danger);
+  background: rgba(255, 84, 112, 0.12);
+}
+
+/* =========================================================
+   БОКОВАЯ ПАНЕЛЬ
+   ========================================================= */
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+
+/* Логотип */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 20px 18px;
+}
+
+.brand__ring {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid var(--text);
+}
+
+.brand__name {
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: 0.24em;
+}
+
+.brand__tag {
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Мой профиль */
+.me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 14px 18px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.me__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.me__label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.me__name {
+  font-weight: 600;
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Онлайн */
+.online {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.online__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px 10px;
+}
+
+.online__title {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.online__count {
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(61, 214, 140, 0.14);
+  color: var(--online);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.users {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 10px 16px;
+}
+
+.user {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 14px;
+  transition: background 0.15s;
+}
+
+.user:hover {
+  background: var(--surface);
+}
+
+.user .orb {
+  grid-row: 1 / 3;
+}
+
+.user__name {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 18px;
+}
+
+.user__name em {
+  color: var(--muted);
+  font-style: normal;
+  font-weight: 400;
+}
+
+.user__status {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.user__status--typing {
+  color: var(--accent);
+}
+
+/* зелёная точка «в сети» */
+.user::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--online);
+  box-shadow: 0 0 0 3px rgba(61, 214, 140, 0.15);
+}
+
+/* =========================================================
+   ЧАТ
+   ========================================================= */
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.chat__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 28px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(8, 8, 10, 0.8);
+  backdrop-filter: blur(12px);
+}
+
+.chat__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.chat__sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--online);
+}
+
+/* ---------- Лента ---------- */
+
+.feed {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 28px;
+}
+
+.feed__divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 10px;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.feed__divider::before,
+.feed__divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.feed__system {
+  align-self: center;
+  margin: 4px 0 10px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ---------- Сообщение ---------- */
+
+.msg {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 720px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  transition: background 0.15s;
+}
+
+.msg:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.msg__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.msg__meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.msg__author {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.msg__time,
+.msg__edited {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.msg__edited {
+  font-style: italic;
+}
+
+.msg__bubble {
+  padding: 10px 14px;
+  border-radius: 4px var(--radius) var(--radius) var(--radius);
+  background: var(--surface);
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+.msg__bubble code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.msg__bubble a {
+  color: var(--accent);
+}
+
+/* цитата при ответе */
+.msg__quote {
+  margin: 0 0 6px;
+  padding: 6px 12px;
+  border-left: 2px solid var(--accent);
+  border-radius: 4px 10px 10px 4px;
+  background: var(--accent-soft);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.msg__quote-author {
+  display: block;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+/* своё сообщение */
+.msg--own .msg__bubble {
+  background: var(--own);
+  border: 1px solid rgba(124, 92, 255, 0.25);
+}
+
+/* действия появляются при наведении */
+.msg__actions {
+  position: absolute;
+  top: -12px;
+  right: 10px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.msg:hover .msg__actions,
+.msg:focus-within .msg__actions {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+/* ---------- «печатает…» ---------- */
+
+.typing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.typing[hidden] {
+  display: none;
+}
+
+.typing__dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.typing__dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: typing 1.2s infinite ease-in-out;
+}
+
+.typing__dots i:nth-child(2) { animation-delay: 0.15s; }
+.typing__dots i:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* =========================================================
+   ПАНЕЛЬ НАПИСАНИЯ
+   ========================================================= */
+
+.composer {
+  padding: 10px 28px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.composer__box {
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.composer__box:focus-within {
+  border-color: rgba(124, 92, 255, 0.55);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+/* Инструменты */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+
+.tool {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.tool svg {
+  width: 16px;
+  height: 16px;
+}
+
+.tool:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* активный формат — JS ставит класс .is-active */
+.tool.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.toolbar__sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--line);
+  flex-shrink: 0;
+}
+
+/* Поле ввода + отправка */
+.composer__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+}
+
+.composer__input {
+  flex: 1;
+  min-height: 24px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 6px 0;
+  outline: none;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+.composer__input:empty::before {
+  content: attr(data-placeholder);
+  color: var(--faint);
+  pointer-events: none;
+}
+
+.composer__input code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.composer__input a {
+  color: var(--accent);
+}
+
+.send {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 6px 20px -6px var(--accent);
+  transition: transform 0.15s, filter 0.15s;
+}
+
+.send:hover {
+  filter: brightness(1.15);
+}
+
+.send:active {
+  transform: scale(0.94);
+}
+
+.send:disabled {
+  background: var(--surface-2);
+  color: var(--faint);
+  box-shadow: none;
+  cursor: default;
+}
+
+.composer__hint {
+  margin: 8px 4px 0;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+/* =========================================================
+   АДАПТИВ
+   ========================================================= */
+
+@media (max-width: 860px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .brand {
+    padding: 14px 16px 10px;
+  }
+
+  .me {
+    margin: 0 16px 10px;
+    padding: 8px 10px;
+  }
+
+  .me .orb--lg { --size: 38px; }
+
+  .online__head {
+    padding: 0 16px 6px;
+  }
+
+  /* список онлайн становится горизонтальной лентой */
+  .users {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0 12px 12px;
+  }
+
+  .user {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 64px;
+    padding: 6px 4px;
+    flex-shrink: 0;
+    text-align: center;
+  }
+
+  .user__name {
+    max-width: 100%;
+    padding-right: 0;
+    font-size: 12px;
+  }
+
+  .user__name em,
+  .user__status {
+    display: none;
+  }
+
+  .user::after {
+    top: 8px;
+    right: 12px;
+    margin-top: 0;
+    border: 2px solid var(--panel);
+    box-shadow: none;
+    width: 11px;
+    height: 11px;
+  }
+
+  .chat__head { padding: 12px 16px; }
+  .feed { padding: 14px 10px; }
+  .composer { padding: 8px 12px 12px; }
+  .composer__hint { display: none; }
+}
