@@ -24,7 +24,11 @@
 | Файл | Владелец | Что там |
 | --- | --- | --- |
 | `client/index.html` | **агент A** | вся разметка + весь инлайн-`<script>` в конце файла |
+| `server.js` | **агент A** | транспорт: поле `user_flag` в `connected_users` |
 | `client/css/style.css` | **агент B** | все стили, один файл |
+
+`server.js` закреплён за A, потому что UUI-003 требует передавать выбранный флаг
+в событии `new user`. Агент B в `server.js` не заходит.
 
 `client/index.html` подключает только `css/style.css`. Файлы `css/base.css`,
 `css/components.css`, `css/screens.css`, `css/tokens.css` — мёртвые остатки
@@ -52,13 +56,28 @@
 A отвечает за разметку и `id`, B — за селекторы `.namer*`. Имена `id` менять
 нельзя: на них ссылается JS.
 
+UUI-003, выбор флага страны. Разметка внутри `.namer__card`:
+
+```html
+<p class="namer__label">Выберите страну</p>
+<div class="namer__flags" id="namer-flags"></div>
+```
+
+Кнопка флага: `button.namer__flag[data-code=RU]`, внутри
+`span.namer__flag-ico` (JS подставляет эмодзи из `data-code`). Выбор помечается
+классом `.is-selected`. У уже вошедших флаг рендерится как
+`span.flag` перед именем — в `.me__name`, `.user__name` и `.msg__author`.
+A отвечает за `data-code`, `is-selected` и подстановку эмодзи, B — за селекторы
+`.namer__label`, `.namer__flags`, `.namer__flag`, `.namer__flag-ico`,
+`.namer__flag.is-selected`, `.flag`.
+
 Удаление нерабочего экрана редактирования: A убирает `#composer-context` и
 комментарий `.msg--editing`, B убирает селекторы `.composer__context*` и
 `.msg--editing` из `style.css`.
 
 ## Не менять никому
 
-- `server.js`, `package.json`, `package-lock.json` — серверная часть общая.
+- `package.json`, `package-lock.json` — зависимости общие.
 - `TASKS.md`, `PLAN.md`, `AGENTS.md` — правит только человек.
 - `npm install` / `npm update` не запускать: зависимости уже поставлены,
   общая блокировка `package-lock.json` даст конфликт. Ставить зависимости
