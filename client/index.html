@@ -134,6 +134,15 @@
 
   </div>
 
+  <!-- ============ ОКНО ВВОДА ИМЕНИ ============ -->
+  <div class="namer" id="namer" hidden>
+    <div class="namer__card">
+      <h2 class="namer__title">Как вас зовут?</h2>
+      <input class="namer__input" id="namer-input" maxlength="24" autocomplete="off">
+      <p class="namer__error" id="namer-error" hidden></p>
+      <button class="namer__submit" id="namer-submit">Войти</button>
+    </div>
+  </div>
 
   <script>
 
@@ -150,13 +159,47 @@
     
     let user_name;
 
-    function init(){
-      user_name = prompt('Your name please...');
-      
-      socket.emit('new user',{user_name}) // отправляем запрос на сервер как только мы подключились
+    // ============ Окно ввода имени (вместо prompt) ============
 
+    const namerEl = document.querySelector('#namer');
+    const namerInput = document.querySelector('#namer-input');
+    const namerError = document.querySelector('#namer-error');
+    const namerSubmit = document.querySelector('#namer-submit');
 
+    function showNamer(){
+      namerEl.hidden = false;
+      namerInput.focus();
+    }
+
+    function submitName(){
+      const name = namerInput.value.trim();
+
+      if (name.length === 0){
+        namerError.textContent = 'Введите имя';
+        namerError.hidden = false;
+        namerInput.focus();
+        return;
+      }
+
+      user_name = name;
+      namerEl.hidden = true;
+
+      socket.emit('new user', {user_name}); // регистрируемся только с валидным именем
       render();
+    }
+
+    namerSubmit.addEventListener('click', submitName);
+
+    namerInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitName();
+    });
+
+    namerInput.addEventListener('input', () => {
+      namerError.hidden = true;
+    });
+
+    function init(){
+      showNamer(); // имя спрашиваем в кастомном окне, отправка — по кнопке/Enter
     }
 
 

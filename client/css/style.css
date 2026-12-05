@@ -732,6 +732,91 @@ svg {
 }
 
 /* =========================================================
+   ОКНО ВВОДА ИМЕНИ
+   ========================================================= */
+
+.namer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(6px);
+}
+
+.namer[hidden] {
+  display: none;
+}
+
+.namer__card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 360px;
+  padding: 26px 24px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+.namer__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.namer__input {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.namer__input:focus {
+  border-color: rgba(124, 92, 255, 0.55);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.namer__error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+  text-align: center;
+}
+
+.namer__error[hidden] {
+  display: none;
+}
+
+.namer__submit {
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 6px 20px -6px var(--accent);
+  transition: transform 0.15s, filter 0.15s;
+}
+
+.namer__submit:hover {
+  filter: brightness(1.15);
+}
+
+.namer__submit:active {
+  transform: scale(0.98);
+}
+
+/* =========================================================
    АДАПТИВ
    ========================================================= */
 
