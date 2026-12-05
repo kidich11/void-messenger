@@ -139,6 +139,28 @@
     <div class="namer__card">
       <h2 class="namer__title">Как вас зовут?</h2>
       <input class="namer__input" id="namer-input" maxlength="24" autocomplete="off">
+
+      <!-- Выбор страны: эмодзи флага подставляет JS из data-code -->
+      <p class="namer__label">Выберите страну</p>
+      <div class="namer__flags" id="namer-flags" role="listbox" aria-label="Флаг страны">
+        <button class="namer__flag" type="button" data-code="RU" title="Россия"><span class="namer__flag-ico"></span></button>
+        <button class="namer__flag" type="button" data-code="BY" title="Беларусь"><span class="namer__flag-ico"></span></button>
+        <button class="namer__flag" type="button" data-code="UA" title="Украина"><span class="namer__flag-ico"></span></button>
+        <button class="namer__flag" type="button" data-code="KZ" title="Казахстан"><span class="namer__flag-ico"></span></button>
+        <button class="namer__flag" type="button" data-code="GE" title="Грузия"><span class="namer__flag-ico"></span></button>
+        <button class="namer__flag" type="button" data-code="AM" title="Армения"><span class="namer__flag-ico"></span></button>
+        <button class="namer__flag" type="button" data-code="AZ" title="Азербайджан"><span class="namer__flag-ico"></span></button>
+        <button class="namer__flag" type="button" data-code="TR" title="Турция"><span class="namer__flag-ico"></span></button>
+        <button class="namer__flag" type="button" data-code="US" title="США"><span class="namer__flag-ico"></span></button>
+        <button class="namer__flag" type="button" data-code="GB" title="Великобритания"><span class="namer__flag-ico"></span></button>
+        <button class="namer__flag" type="button" data-code="DE" title="Германия"><span class="namer__flag-ico"></span></button>
+        <button class="namer__flag" type="button" data-code="FR" title="Франция"><span class="namer__flag-ico"></span></button>
+        <button class="namer__flag" type="button" data-code="PL" title="Польша"><span class="namer__flag-ico"></span></button>
+        <button class="namer__flag" type="button" data-code="ES" title="Испания"><span class="namer__flag-ico"></span></button>
+        <button class="namer__flag" type="button" data-code="IT" title="Италия"><span class="namer__flag-ico"></span></button>
+        <button class="namer__flag" type="button" data-code="IN" title="Индия"><span class="namer__flag-ico"></span></button>
+      </div>
+
       <p class="namer__error" id="namer-error" hidden></p>
       <button class="namer__submit" id="namer-submit">Войти</button>
     </div>
@@ -166,6 +188,37 @@
     const namerError = document.querySelector('#namer-error');
     const namerSubmit = document.querySelector('#namer-submit');
 
+    // ============ Флаг страны (UUI-003) ============
+
+    const flagsBox = document.querySelector('#namer-flags');
+    const flagButtons = Array.from(flagsBox.querySelectorAll('.namer__flag'));
+
+    let user_flag = null;
+
+    // эмодзи флага из двухбуквенного кода страны: RU -> 🇷🇺
+    function flagEmoji(code){
+      if (!code) return '';
+
+      const letters = code.toUpperCase().replace(/[^A-Z]/g, '').split('');
+      if (letters.length !== 2) return '';
+
+      return String.fromCodePoint(...letters.map(ch => 127397 + ch.charCodeAt(0)));
+    }
+
+    // сразу рисуем эмодзи внутри чипов
+    flagButtons.forEach(btn => {
+      btn.querySelector('.namer__flag-ico').textContent = flagEmoji(btn.dataset.code);
+    });
+
+    flagButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        flagButtons.forEach(b => b.classList.remove('is-selected'));
+        btn.classList.add('is-selected');
+        user_flag = btn.dataset.code;
+        namerError.hidden = true;
+      });
+    });
+
     function showNamer(){
       namerEl.hidden = false;
       namerInput.focus();
@@ -181,10 +234,17 @@
         return;
       }
 
+      if (!user_flag){
+        namerError.textContent = 'Выберите страну';
+        namerError.hidden = false;
+        flagsBox.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+
       user_name = name;
       namerEl.hidden = true;
 
-      socket.emit('new user', {user_name}); // регистрируемся только с валидным именем
+      socket.emit('new user', {user_name, user_flag}); // регистрируемся только с валидным именем и страной
       render();
     }
 
@@ -204,10 +264,10 @@
 
 
     function render(){
-      nameEl.innerHTML = user_name;
+      nameEl.innerHTML = `<span class="flag">${flagEmoji(user_flag)}</span> ${user_name}`;
     }
 
-    const createMessage = (user,msg) => {
+    const createMessage = (user,msg,flag) => {
       
       const time = new Date().toLocaleTimeString("ru-RU", {
           timeZone: "Europe/Moscow",
@@ -221,7 +281,7 @@
                 <div class="orb orb--sm" style="--c1:#ff8a3d; --c2:#ff3d77; --c3:#ffd23d; --speed:9s;"></div>
                 <div class="msg__body">
                   <header class="msg__meta">
-                    <span class="msg__author">${user}</span>
+                    <span class="msg__author"><span class="flag">${flagEmoji(flag)}</span> ${user}</span>
                     <time class="msg__time">${time}</time>
                   </header>
                   <div class="msg__bubble">${msg}</div>
@@ -232,9 +292,9 @@
        return tmp;
     }
 
-    const sendMessage = (user,msg) => {
+    const sendMessage = (user,msg,flag) => {
 
-      let ready_msg = createMessage(user,msg);
+      let ready_msg = createMessage(user,msg,flag);
 
       let normalized_data = { 
         user_username:user,
@@ -260,7 +320,7 @@
           usersList.innerHTML += ` 
               <li class="user user--me" data-id="me">
                 <div class="orb" style="--c1:#7c5cff; --c2:#00d4ff; --c3:#ff4fd8; --speed:7s;"></div>
-                <span class="user__name">${item.user} <em></em></span>
+                <span class="user__name"><span class="flag">${flagEmoji(item.user_flag)}</span> ${item.user} <em></em></span>
               </li>
                `;
         })
@@ -348,7 +408,7 @@
 
     sendBtn.addEventListener('click', ()=> {
       stopTyping();
-      sendMessage(user_name,msgInp.value)
+      sendMessage(user_name,msgInp.value,user_flag)
     })
   </script>
 </body>

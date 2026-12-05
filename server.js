@@ -34,9 +34,9 @@ io.on('connection',(socket)=>{
     })
 
     socket.on('new user',(data) => {
-        const {user_name} = data;
-        console.log('new user: ',user_name)
-        connected_users.set(user_name,{user:user_name,id:socket.id,createdAt:new Date()})
+        const {user_name,user_flag} = data;
+        console.log('new user: ',user_name,user_flag)
+        connected_users.set(user_name,{user:user_name,user_flag:user_flag || null,id:socket.id,createdAt:new Date()})
         io.emit("users:update",Array.from(connected_users.values()));
 
     })
