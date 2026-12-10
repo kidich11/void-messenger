@@ -52,6 +52,19 @@ button {
   cursor: pointer;
 }
 
+/* поля по умолчанию наследуют шрифт и цвет темы, а не системный вид браузера */
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+
+textarea {
+  resize: none;
+}
+
 ul {
   list-style: none;
   margin: 0;
@@ -615,52 +628,6 @@ svg {
   box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
-/* Инструменты */
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--line);
-  overflow-x: auto;
-}
-
-.tool {
-  display: inline-grid;
-  place-items: center;
-  min-width: 30px;
-  height: 30px;
-  padding: 0 6px;
-  border-radius: 8px;
-  color: var(--muted);
-  font-size: 14px;
-  transition: background 0.15s, color 0.15s;
-}
-
-.tool svg {
-  width: 16px;
-  height: 16px;
-}
-
-.tool:hover {
-  background: var(--surface-2);
-  color: var(--text);
-}
-
-/* активный формат — JS ставит класс .is-active */
-.tool.is-active {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.toolbar__sep {
-  width: 1px;
-  height: 18px;
-  margin: 0 6px;
-  background: var(--line);
-  flex-shrink: 0;
-}
-
 /* Поле ввода + отправка */
 .composer__row {
   display: flex;
@@ -669,33 +636,23 @@ svg {
   padding: 10px 10px 10px 16px;
 }
 
+/* у textarea фон по умолчанию белый — делаем его как у капсулы, иначе поле выбивается из темы */
 .composer__input {
   flex: 1;
   min-height: 24px;
   max-height: 180px;
   overflow-y: auto;
   padding: 6px 0;
+  background: transparent;
+  color: var(--text);
   outline: none;
   word-wrap: break-word;
   overflow-wrap: anywhere;
 }
 
-.composer__input:empty::before {
-  content: attr(data-placeholder);
+.composer__input::placeholder {
   color: var(--faint);
-  pointer-events: none;
-}
-
-.composer__input code {
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--surface-2);
-  font-family: var(--mono);
-  font-size: 13px;
-}
-
-.composer__input a {
-  color: var(--accent);
+  opacity: 1;
 }
 
 .send {
@@ -723,12 +680,6 @@ svg {
   color: var(--faint);
   box-shadow: none;
   cursor: default;
-}
-
-.composer__hint {
-  margin: 8px 4px 0;
-  color: var(--faint);
-  font-size: 11px;
 }
 
 /* =========================================================
@@ -963,7 +914,6 @@ svg {
   .chat__head { padding: 12px 16px; }
   .feed { padding: 14px 10px; }
   .composer { padding: 8px 12px 12px; }
-  .composer__hint { display: none; }
 
   .namer__flags {
     grid-template-columns: repeat(6, minmax(0, 1fr));

@@ -88,47 +88,19 @@
       <footer class="composer" id="composer">
 
         <div class="composer__box">
-          <!-- Инструменты форматирования -->
-          <div class="toolbar" role="toolbar" aria-label="Форматирование">
-            <button class="tool" data-format="bold" title="Жирный" aria-label="Жирный"><b>B</b></button>
-            <button class="tool" data-format="italic" title="Курсив" aria-label="Курсив"><i>I</i></button>
-            <button class="tool" data-format="underline" title="Подчёркнутый" aria-label="Подчёркнутый"><u>U</u></button>
-            <button class="tool" data-format="strike" title="Зачёркнутый" aria-label="Зачёркнутый"><s>S</s></button>
-            <span class="toolbar__sep"></span>
-            <button class="tool" data-format="code" title="Код" aria-label="Код">
-              <svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>
-            </button>
-            <button class="tool" data-format="link" title="Ссылка" aria-label="Ссылка">
-              <svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
-            </button>
-            <button class="tool" data-format="list" title="Список" aria-label="Список">
-              <svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>
-            </button>
-            <span class="toolbar__sep"></span>
-            <button class="tool" data-format="emoji" title="Эмодзи" aria-label="Эмодзи">
-              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/></svg>
-            </button>
-            <button class="tool" data-format="clear" title="Очистить форматирование" aria-label="Очистить форматирование">
-              <svg viewBox="0 0 24 24"><path d="M6 5h12M12 5l-3 14"/><path d="m15 15 5 5m0-5-5 5"/></svg>
-            </button>
-          </div>
-
           <div class="composer__row">
-            <!-- contenteditable — чтобы форматирование было видно прямо в поле -->
-            <input class="composer__input"
-                 id="message-input"
-                 contenteditable="true"
-                 role="textbox"
-                 aria-multiline="true"
-                 data-placeholder="Напишите сообщение…"></input>
+            <!-- textarea, а не input: поле растёт в несколько строк и рисует свой фон -->
+            <textarea class="composer__input"
+                      id="message-input"
+                      rows="1"
+                      placeholder="Напишите сообщение…"
+                      aria-label="Сообщение"></textarea>
 
             <button class="send" id="send-btn" title="Отправить" aria-label="Отправить">
               <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </button>
           </div>
         </div>
-
-        <p class="composer__hint">Enter — отправить · Shift + Enter — новая строка · Esc — отменить</p>
       </footer>
     </main>
 
@@ -177,8 +149,9 @@
     let messagesEl = document.querySelector('#messages')
     let sendBtn = document.querySelector('.send')
     let msgInp = document.querySelector('#message-input')
-     
-    
+
+    // потолок роста поля берём из CSS (.composer__input max-height), чтобы не дублировать число
+    const MAX_INPUT_HEIGHT = parseInt(getComputedStyle(msgInp).maxHeight, 10) || 180;
     let user_name;
 
     // ============ Окно ввода имени (вместо prompt) ============
@@ -187,6 +160,12 @@
     const namerInput = document.querySelector('#namer-input');
     const namerError = document.querySelector('#namer-error');
     const namerSubmit = document.querySelector('#namer-submit');
+    const namerTitle = namerEl.querySelector('.namer__title');
+    const renameBtn = document.querySelector('#rename-btn');
+
+    // окно открыто для смены имени, а не для первого входа: от этого зависят
+    // подпись кнопки и разрешение закрыть окно по Esc
+    let editingName = false;
 
     // ============ Флаг страны (UUI-003) ============
 
@@ -240,9 +219,33 @@
       });
     });
 
-    function showNamer(){
+    // editing = true — смена имени из кнопки редактирования, false — первый вход
+    function showNamer(editing){
+      editingName = !!editing;
+
+      if (editingName){
+        namerInput.value = user_name || '';
+        namerTitle.textContent = 'Изменить имя';
+        namerSubmit.textContent = 'Сохранить';
+      } else {
+        namerTitle.textContent = 'Как вас зовут?';
+        namerSubmit.textContent = 'Войти';
+      }
+
+      // подсвечиваем уже выбранную страну
+      flagButtons.forEach(b => {
+        b.classList.toggle('is-selected', !!user_flag && b.dataset.code === user_flag);
+      });
+
+      namerError.hidden = true;
       namerEl.hidden = false;
       namerInput.focus();
+      if (editingName) namerInput.select();
+    }
+
+    function hideNamer(){
+      namerEl.hidden = true;
+      namerError.hidden = true;
     }
 
     function submitName(){
@@ -263,11 +266,21 @@
       }
 
       user_name = name;
-      namerEl.hidden = true;
+      namerInput.value = name;
+      editingName = false;
+      hideNamer();
 
       socket.emit('new user', {user_name, user_flag}); // регистрируемся только с валидным именем и страной
       render();
     }
+
+    // кнопка редактирования в блоке профиля открывает то же окно с текущими значениями
+    renameBtn.addEventListener('click', () => showNamer(true));
+
+    // Esc закрывает окно только при смене имени: первый вход пропустить нельзя
+    namerEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && editingName) hideNamer();
+    });
 
     namerSubmit.addEventListener('click', submitName);
 
@@ -422,14 +435,43 @@
       socket.emit('typing-stop');
     }
 
-    msgInp.addEventListener('input', sendTyping);
+    msgInp.addEventListener('input', () => {
+      autoGrow();
+      sendTyping();
+    });
+
+    // поле растёт по содержимому, дальше max-height из CSS включает прокрутку
+    function autoGrow(){
+      msgInp.style.height = 'auto';
+      msgInp.style.height = Math.min(msgInp.scrollHeight, MAX_INPUT_HEIGHT) + 'px';
+    }
 
     init()
 
+    autoGrow(); // стартовая высота = одна строка текста, а не дефолт браузера
 
-    sendBtn.addEventListener('click', ()=> {
+    // ============ Отправка (BUG-FIX-004) ============
+    // Единая точка отправки — и по кнопке, и по Enter.
+    function submitMessage(){
+      const msg = msgInp.value.trim();
+      if (msg.length === 0) return; // пустое сообщение не отправляем
+
       stopTyping();
-      sendMessage(user_name,msgInp.value,user_flag)
+      sendMessage(user_name, msg, user_flag);
+
+      msgInp.value = '';
+      autoGrow();
+      msgInp.focus();
+    }
+
+    sendBtn.addEventListener('click', submitMessage);
+
+    // Enter — отправить, Shift + Enter — перенос строки (textarea сама вставит)
+    msgInp.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.shiftKey) return;
+      if (e.isComposing) return; // не отправлять недописанный текст IME-раскладки
+      e.preventDefault();
+      submitMessage();
     })
   </script>
 </body>

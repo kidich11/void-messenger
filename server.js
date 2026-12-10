@@ -35,6 +35,13 @@ io.on('connection',(socket)=>{
     socket.on('new user',(data) => {
         const {user_name,user_flag} = data;
         console.log('new user: ',user_name,user_flag)
+
+        // карта ключуется по имени, поэтому при смене имени старая запись этого же
+        // сокета осталась бы висеть дублем — убираем её до записи новой
+        for (const [name,info] of connected_users){
+            if (info.id === socket.id) connected_users.delete(name);
+        }
+
         connected_users.set(user_name,{user:user_name,user_flag:user_flag || null,id:socket.id,createdAt:new Date()})
         io.emit("users:update",Array.from(connected_users.values()));
 
@@ -67,6 +74,6 @@ io.on('connection',(socket)=>{
 
 
 
-server.listen(PORT,'0.0.0.0',()=>{
-    console.log(`Your server running at http://0.0.0.0:${PORT}`)
+server.listen(PORT,'localhost',()=>{
+    console.log(`Your server running at http://localhost:${PORT}`)
 })
