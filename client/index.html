@@ -22,8 +22,12 @@
 
       <!-- Мой профиль -->
       <section class="me" id="me">
-        <!-- Цвета сферы задаются переменными --c1 --c2 --c3 и скоростью --speed -->
-        <div class="orb orb--lg" id="my-avatar" style="--c1:#7c5cff; --c2:#00d4ff; --c3:#ff4fd8; --speed:7s;"></div>
+        <!-- Цвета сферы задаются переменными --c1 --c2 --c3 и скоростью --speed.
+             Флаг страны (UUI-005) висит бейджем в правом нижнем углу аватарки. -->
+        <div class="avatar">
+          <div class="orb orb--lg" id="my-avatar" style="--c1:#7c5cff; --c2:#00d4ff; --c3:#ff4fd8; --speed:7s;"></div>
+          <span class="avatar__flag" id="my-flag"></span>
+        </div>
         <div class="me__info">
           <span class="me__label">Вы вошли как</span>
           <span class="me__name" id="my-name">Serkhan</span>
@@ -43,7 +47,10 @@
         <ul class="users" id="users-list">
           <!-- Шаблон пользователя:
                <li class="user" data-id="...">
-                 <div class="orb" style="--c1:..; --c2:..; --c3:..; --speed:..s;"></div>
+                 <div class="avatar">
+                   <div class="orb" style="--c1:..; --c2:..; --c3:..; --speed:..s;"></div>
+                   <span class="avatar__flag">флаг</span>
+                 </div>
                  <span class="user__name">Имя</span>
                </li>
           -->
@@ -88,6 +95,14 @@
       <footer class="composer" id="composer">
 
         <div class="composer__box">
+          <!-- Плашка ответа / редактирования: текст и состояние задаёт JS -->
+          <div class="composer__context" id="composer-context" hidden>
+            <span class="composer__context-text" id="composer-context-text"></span>
+            <button class="icon-btn icon-btn--sm" id="composer-cancel" type="button" title="Отмена" aria-label="Отмена">
+              <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+
           <div class="composer__row">
             <!-- textarea, а не input: поле растёт в несколько строк и рисует свой фон -->
             <textarea class="composer__input"
@@ -143,6 +158,7 @@
     const socket = io(); 
     
     let nameEl = document.querySelector('#my-name');
+    let myFlagEl = document.querySelector('#my-flag');
     let onlineCount = document.querySelector('#online-count')
     let onlineCounLead = document.querySelector('#online-count-head')
     let usersList = document.querySelector('#users-list')
@@ -153,6 +169,27 @@
     // потолок роста поля берём из CSS (.composer__input max-height), чтобы не дублировать число
     const MAX_INPUT_HEIGHT = parseInt(getComputedStyle(msgInp).maxHeight, 10) || 180;
     let user_name;
+
+    // ============ Постоянный id клиента (BUG-FIX-006) ============
+    // socket.id меняется при каждом реконнекте, и свои сообщения становились
+    // чужими — правка после перезапуска сервера молча отклонялась. Поэтому
+    // авторство держим на id из sessionStorage: он живёт, пока открыта вкладка.
+
+    const CLIENT_ID_KEY = 'void_client_id';
+
+    function loadClientId(){
+      let id = null;
+      try { id = sessionStorage.getItem(CLIENT_ID_KEY); } catch { /* приватный режим */ }
+
+      if (!id){
+        id = `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+        try { sessionStorage.setItem(CLIENT_ID_KEY, id); } catch { /* не критично */ }
+      }
+
+      return id;
+    }
+
+    const clientId = loadClientId();
 
     // ============ Окно ввода имени (вместо prompt) ============
 
@@ -203,6 +240,12 @@
       if (!body) return '';
 
       return `<svg class="flag" viewBox="0 0 20 14" aria-hidden="true">${body}</svg>`;
+    }
+
+    // флаг бейджем в углу аватарки (UUI-005): тот же svg внутри .avatar__flag
+    function flagBadge(code){
+      const svg = flagSvg(code);
+      return svg ? `<span class="avatar__flag">${svg}</span>` : '';
     }
 
     // сразу рисуем флаги внутри чипов
@@ -269,8 +312,9 @@
       namerInput.value = name;
       editingName = false;
       hideNamer();
+      clearContext(); // смена имени не должна оставлять висящий ответ/правку
 
-      socket.emit('new user', {user_name, user_flag}); // регистрируемся только с валидным именем и страной
+      socket.emit('new user', {user_name, user_flag, clientId}); // регистрируемся только с валидным именем и страной
       render();
     }
 
@@ -298,53 +342,212 @@
 
 
     function render(){
-      nameEl.innerHTML = `${flagSvg(user_flag)} ${user_name}`;
+      // имя — текстом, флаг — бейджем на аватарке (UUI-005)
+      nameEl.textContent = user_name;
+      myFlagEl.innerHTML = flagSvg(user_flag);
     }
 
-    const createMessage = (user,msg,flag) => {
-      
-      const time = new Date().toLocaleTimeString("ru-RU", {
-          timeZone: "Europe/Moscow",
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false
-        });
+    // ============ Сообщения (UUI-006) ============
+    // Сообщение — объект, а не готовый HTML: по id его можно править,
+    // а текст пользователя вставляется только экранированным.
 
-      let tmp = `
-               <article class="msg" data-id="m1">
-                <div class="orb orb--sm" style="--c1:#ff8a3d; --c2:#ff3d77; --c3:#ffd23d; --speed:9s;"></div>
-                <div class="msg__body">
-                  <header class="msg__meta">
-                    <span class="msg__author">${flagSvg(flag)} ${user}</span>
-                    <time class="msg__time">${time}</time>
-                  </header>
-                  <div class="msg__bubble">${msg}</div>
-                </div>
-              </article>
-       `
+    const feedEl = document.querySelector('#feed');
 
-       return tmp;
+    // id уникален в пределах сессии: время + случайный хвост
+    const newId = () => `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+    const nowTime = () => new Date().toLocaleTimeString("ru-RU", {
+      timeZone: "Europe/Moscow",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    });
+
+    function esc(value){
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
-    const sendMessage = (user,msg,flag) => {
+    const isOwn = (msg) => msg.authorId === clientId;
 
-      let ready_msg = createMessage(user,msg,flag);
+    const ACTIONS_ICO = {
+      reply: '<svg viewBox="0 0 24 24"><path d="M9 17l-5-5 5-5"/><path d="M4 12h9a5 5 0 0 1 5 5v2"/></svg>',
+      edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>'
+    };
 
-      let normalized_data = { 
-        user_username:user,
-        user_msg:ready_msg
+    const createMessage = (msg) => {
+      const own = isOwn(msg);
+
+      // цитата при ответе: автор и начало исходного текста
+      const quote = msg.reply
+        ? `<blockquote class="msg__quote"><span class="msg__quote-author">${esc(msg.reply.author)}</span>${esc(msg.reply.text)}</blockquote>`
+        : '';
+
+      return `
+        <article class="msg${own ? ' msg--own' : ''}" data-id="${esc(msg.id)}">
+          <div class="avatar">
+            <div class="orb orb--sm" style="--c1:#ff8a3d; --c2:#ff3d77; --c3:#ffd23d; --speed:9s;"></div>
+            ${flagBadge(msg.flag)}
+          </div>
+          <div class="msg__body">
+            <header class="msg__meta">
+              <span class="msg__author">${esc(msg.author)}</span>
+              <time class="msg__time">${esc(msg.time)}</time>
+              ${msg.edited ? '<span class="msg__edited">изменено</span>' : ''}
+            </header>
+            ${quote}
+            <div class="msg__bubble">${esc(msg.text)}</div>
+            <div class="msg__actions">
+              <button class="icon-btn icon-btn--sm" type="button" data-act="reply" title="Ответить" aria-label="Ответить">${ACTIONS_ICO.reply}</button>
+              ${own ? `<button class="icon-btn icon-btn--sm" type="button" data-act="edit" title="Изменить" aria-label="Изменить">${ACTIONS_ICO.edit}</button>` : ''}
+            </div>
+          </div>
+        </article>`;
+    }
+
+    function scrollFeed(){
+      feedEl.scrollTop = feedEl.scrollHeight;
+    }
+
+    // ============ Ответ и редактирование (UUI-006) ============
+
+    const contextEl = document.querySelector('#composer-context');
+    const contextText = document.querySelector('#composer-context-text');
+    const contextCancel = document.querySelector('#composer-cancel');
+
+    let replyTo = null;   // {id, author, text} — сообщение, на которое отвечаем
+    let editingId = null; // id своего сообщения, которое правим
+
+    function shortText(text, max = 60){
+      const t = String(text || '').replace(/\s+/g, ' ').trim();
+      return t.length > max ? t.slice(0, max - 1) + '…' : t;
+    }
+
+    function showContext(html, isError){
+      contextText.innerHTML = html;
+      contextEl.classList.toggle('composer__context--error', !!isError);
+      contextEl.hidden = false;
+    }
+
+    // одновременно активно что-то одно: либо ответ, либо правка
+    function clearContext(){
+      replyTo = null;
+      editingId = null;
+      contextEl.hidden = true;
+      contextEl.classList.remove('composer__context--error');
+      contextText.innerHTML = '';
+    }
+
+    function cancelContext(){
+      const wasEditing = !!editingId;
+
+      // отмена во время ожидания ответа: ответ сервера больше не применяем
+      if (pendingEdit){
+        clearTimeout(pendingEdit.timer);
+        pendingEdit = null;
       }
-      
 
-      socket.emit('chat message',JSON.stringify(normalized_data))
+      clearContext();
+
+      // при отмене правки возвращаем поле к пустому состоянию
+      if (wasEditing){
+        msgInp.value = '';
+        autoGrow();
+      }
+
+      msgInp.focus();
     }
-     
 
-    socket.on('chat message',(data)=>{
-        const {user_username,user_msg} = JSON.parse(data);
+    function startReply(msg){
+      editingId = null;
+      replyTo = { id: msg.id, author: msg.author, text: shortText(msg.text) };
+      showContext(`Ответ <b>${esc(msg.author)}</b>: ${esc(shortText(msg.text))}`);
+      msgInp.focus();
+    }
 
-        messagesEl.innerHTML += user_msg;
+    function startEdit(msg){
+      replyTo = null;
+      editingId = msg.id;
+      showContext('Редактирование сообщения');
+      msgInp.value = msg.text;
+      autoGrow();
+      msgInp.focus();
+    }
+
+    // кнопки действий живут внутри .msg, поэтому автора и текст читаем из разметки
+    messagesEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+
+      const article = btn.closest('.msg');
+      if (!article) return;
+
+      const msg = {
+        id: article.dataset.id,
+        author: article.querySelector('.msg__author').textContent.trim(),
+        text: article.querySelector('.msg__bubble').textContent
+      };
+
+      if (btn.dataset.act === 'reply') startReply(msg);
+      if (btn.dataset.act === 'edit') startEdit(msg);
+    });
+
+    contextCancel.addEventListener('click', cancelContext);
+
+    // Esc в поле ввода отменяет ответ/правку
+    msgInp.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (!replyTo && !editingId) return;
+      e.preventDefault();
+      cancelContext();
+    });
+
+    const sendMessage = (text) => {
+      const payload = {
+        id: newId(),
+        authorId: clientId,
+        author: user_name,
+        flag: user_flag,
+        text,
+        reply: replyTo ? { ...replyTo } : null,
+        time: nowTime()
+      };
+
+      socket.emit('chat message', JSON.stringify(payload));
+    }
+
+    // сервер присылает объект; строку принимаем на случай старого формата
+    const parseMessage = (raw) => (typeof raw === 'string' ? JSON.parse(raw) : raw);
+
+    socket.on('chat message', (raw) => {
+      messagesEl.insertAdjacentHTML('beforeend', createMessage(parseMessage(raw)));
+      scrollFeed();
     })
+
+    // одна функция на все случаи: и на эхо своей правки, и на чужую
+    function applyEdit(msg){
+      // data-id ищем перебором: id не подставляем в селектор как есть
+      const article = Array.from(messagesEl.children).find(el => el.dataset.id === msg.id);
+      if (!article) return false;
+
+      article.querySelector('.msg__bubble').textContent = msg.text;
+
+      let editedEl = article.querySelector('.msg__edited');
+      if (!editedEl){
+        editedEl = document.createElement('span');
+        editedEl.className = 'msg__edited';
+        article.querySelector('.msg__meta').appendChild(editedEl);
+      }
+      editedEl.textContent = 'изменено';
+
+      return true;
+    }
+
+    socket.on('chat edit', (raw) => applyEdit(parseMessage(raw)))
 
     socket.on('users:update',(data)=>{
         // пересобираем список целиком, иначе строки дублируются при каждом обновлении
@@ -353,8 +556,11 @@
         data.forEach(item => {
           usersList.innerHTML += ` 
               <li class="user user--me" data-id="me">
-                <div class="orb" style="--c1:#7c5cff; --c2:#00d4ff; --c3:#ff4fd8; --speed:7s;"></div>
-                <span class="user__name">${flagSvg(item.user_flag)} ${item.user} <em></em></span>
+                <div class="avatar">
+                  <div class="orb" style="--c1:#7c5cff; --c2:#00d4ff; --c3:#ff4fd8; --speed:7s;"></div>
+                  ${flagBadge(item.user_flag)}
+                </div>
+                <span class="user__name">${item.user} <em></em></span>
               </li>
                `;
         })
@@ -452,13 +658,84 @@
 
     // ============ Отправка (BUG-FIX-004) ============
     // Единая точка отправки — и по кнопке, и по Enter.
+    // При активной правке отправляем изменение, иначе обычное сообщение.
+
+    // ============ Правка с подтверждением (BUG-FIX-006) ============
+    // Поле и плашку снимаем только после chat edit:ok. Иначе при отказе
+    // (сообщения нет, чужое, сервер старый) правка молча пропадала.
+
+    const EDIT_TIMEOUT = 1500;
+    let pendingEdit = null; // {id, text, timer}
+
+    const DENY_TEXT = {
+      'not-found': 'Сообщение не найдено на сервере — правка не сохранена',
+      'forbidden': 'Это не ваше сообщение — правка отклонена',
+      'empty': 'Пустой текст — правка не сохранена'
+    };
+
+    function finishEdit(){
+      if (pendingEdit) clearTimeout(pendingEdit.timer);
+      pendingEdit = null;
+
+      clearContext();
+      msgInp.value = '';
+      autoGrow();
+      msgInp.focus();
+    }
+
+    // правка не прошла: текст остаётся в поле, плашка остаётся, причина видна
+    function failEdit(reason){
+      if (pendingEdit) clearTimeout(pendingEdit.timer);
+      pendingEdit = null;
+
+      showContext(`Правка не сохранена. ${esc(reason)}`, true);
+      msgInp.focus();
+    }
+
+    function sendEdit(id, text){
+      if (pendingEdit) clearTimeout(pendingEdit.timer);
+
+      pendingEdit = { id, text, timer: null };
+      pendingEdit.timer = setTimeout(() => {
+        if (!pendingEdit) return;
+        pendingEdit = null;
+        failEdit('Сервер не ответил. Перезапустите сервер и попробуйте снова');
+      }, EDIT_TIMEOUT);
+
+      socket.emit('chat edit', JSON.stringify({ id, text }));
+    }
+
+    socket.on('chat edit:ok', (data) => {
+      if (!pendingEdit || !data || data.id !== pendingEdit.id) return;
+      finishEdit();
+    })
+
+    socket.on('chat edit:denied', (data) => {
+      if (!pendingEdit || !data || data.id !== pendingEdit.id) return;
+      failEdit(DENY_TEXT[data.reason] || 'Сервер отклонил правку');
+    })
+
+    // после обрыва связи socket.io переподключается сам, но сервер о нас уже
+    // забыл: регистрируемся заново с тем же clientId, иначе пропадаем из «в сети»
+    socket.on('connect', () => {
+      if (user_name) socket.emit('new user', { user_name, user_flag, clientId });
+    })
+
     function submitMessage(){
-      const msg = msgInp.value.trim();
-      if (msg.length === 0) return; // пустое сообщение не отправляем
+      const text = msgInp.value.trim();
+      if (text.length === 0) return; // пустое сообщение не отправляем
 
       stopTyping();
-      sendMessage(user_name, msg, user_flag);
 
+      // правку не очищаем сразу: ждём подтверждения сервера
+      if (editingId){
+        sendEdit(editingId, text);
+        return;
+      }
+
+      sendMessage(text);
+
+      clearContext();
       msgInp.value = '';
       autoGrow();
       msgInp.focus();
