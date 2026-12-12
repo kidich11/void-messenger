@@ -74,6 +74,6 @@ io.on('connection',(socket)=>{
 
 
 
-server.listen(PORT,'localhost',()=>{
+server.listen(PORT,()=>{
     console.log(`Your server running at http://localhost:${PORT}`)
 })
