@@ -735,6 +735,173 @@ svg {
 }
 
 /* =========================================================
+   ГОЛОСОВЫЕ СООБЩЕНИЯ (UUI-007)
+   ========================================================= */
+
+/* кнопка микрофона в композере */
+.composer__mic {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--muted);
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+
+.composer__mic:hover {
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
+.composer__mic:active {
+  transform: scale(0.94);
+}
+
+.composer__mic svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* по умолчанию виден микрофон, квадрат «стоп» — только во время записи */
+.composer__mic-stop {
+  display: none;
+}
+
+.composer__mic.is-recording {
+  background: var(--danger);
+  color: #fff;
+  box-shadow: 0 6px 20px -6px var(--danger);
+}
+
+.composer__mic.is-recording .composer__mic-start {
+  display: none;
+}
+
+.composer__mic.is-recording .composer__mic-stop {
+  display: block;
+}
+
+/* плашка записи над полем ввода */
+.composer__rec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 10px 0;
+  padding: 6px 6px 6px 12px;
+  border-radius: var(--radius-sm);
+  border-left: 2px solid var(--danger);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.composer__rec[hidden] {
+  display: none;
+}
+
+.composer__rec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: rec-pulse 1s infinite ease-in-out;
+}
+
+@keyframes rec-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.composer__rec-text {
+  color: var(--muted);
+}
+
+.composer__rec-time {
+  margin-left: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* пузырь голосового сообщения */
+.msg__bubble--voice {
+  padding: 8px 12px;
+}
+
+.voice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 190px;
+  max-width: 300px;
+}
+
+.voice__play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  transition: transform 0.15s, filter 0.15s;
+}
+
+.voice__play:hover {
+  filter: brightness(1.15);
+}
+
+.voice__play:active {
+  transform: scale(0.94);
+}
+
+.voice__play svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* иконка play по умолчанию, pause — пока играет */
+.voice__ico-pause {
+  display: none;
+}
+
+.voice__play.is-playing .voice__ico-play {
+  display: none;
+}
+
+.voice__play.is-playing .voice__ico-pause {
+  display: block;
+}
+
+.voice__track {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.voice__progress {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  transition: width 0.1s linear;
+}
+
+.voice__time {
+  flex: none;
+  min-width: 32px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* =========================================================
    ОКНО ВВОДА ИМЕНИ
    ========================================================= */
 

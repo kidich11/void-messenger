@@ -13,6 +13,11 @@ const connected_users = new Map();
 // история сообщений: id -> сообщение. Нужна, чтобы проверять авторство при правке
 const messages = new Map();
 
+// голосовые сообщения (UUI-007): аудио приходит data URL и живёт только в памяти
+const VOICE_MAX_CHARS = 3 * 1024 * 1024; // потолок строки data URL (~2.2 МБ аудио)
+const VOICE_MAX_DURATION = 60;           // секунд, синхронно с клиентом
+const VOICE_DATA_URL = /^data:audio\/[^,]*;base64,/i;
+
 const timeNow = () => new Date().toLocaleTimeString('ru-RU', {
     timeZone: 'Europe/Moscow',
     hour: '2-digit',
@@ -60,8 +65,26 @@ io.on('connection',(socket)=>{
         const payload = parsePayload(data);
         if (!payload) return;
 
-        const text = String(payload.text || '').trim();
-        if (!text) return;
+        const kind = payload.kind === 'voice' ? 'voice' : 'text';
+        let text = String(payload.text || '').trim();
+        let audio = null;
+        let duration = null;
+
+        if (kind === 'voice'){
+            // голосовое: аудио обязательно, только data URL с аудио и в пределах лимита
+            audio = typeof payload.audio === 'string' ? payload.audio : '';
+            if (!VOICE_DATA_URL.test(audio)) return;
+            if (audio.length > VOICE_MAX_CHARS) return;
+
+            duration = Number(payload.duration);
+            if (!Number.isFinite(duration) || duration <= 0) duration = 0;
+            duration = Math.min(Math.round(duration * 10) / 10, VOICE_MAX_DURATION);
+
+            // подпись нужна для цитаты при ответе на голосовое
+            text = text || 'Голосовое сообщение';
+        } else if (!text) {
+            return;
+        }
 
         const me = currentUser();
 
@@ -82,6 +105,13 @@ io.on('connection',(socket)=>{
             edited: false
         };
 
+        // поля голосового добавляем только ему, обычные сообщения не меняются
+        if (kind === 'voice'){
+            message.kind = 'voice';
+            message.audio = audio;
+            message.duration = duration;
+        }
+
         messages.set(message.id, message);
         io.emit('chat message', message)
     })
@@ -99,6 +129,7 @@ io.on('connection',(socket)=>{
         const message = messages.get(id);
         if (!message) return deny('not-found');
         if (message.authorId !== clientId()) return deny('forbidden');
+        if (message.kind === 'voice') return deny('voice');
 
         const text = String(payload.text || '').trim();
         if (!text) return deny('empty');
